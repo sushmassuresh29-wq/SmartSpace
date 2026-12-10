@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+# Lightweight Maven bootstrapper for environments without a system Maven install.
+set -eu
+MVN_VERSION=3.9.9
+BASE_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if command -v mvn >/dev/null 2>&1; then exec mvn -f "$BASE_DIR/pom.xml" "$@"; fi
+CACHE_DIR="${HOME:-/tmp}/.m2/wrapper/dists/apache-maven-${MVN_VERSION}"
+MVN="$CACHE_DIR/apache-maven-${MVN_VERSION}/bin/mvn"
+if [ ! -x "$MVN" ]; then
+  mkdir -p "$CACHE_DIR"
+  ARCHIVE="$CACHE_DIR/maven.tar.gz"
+  if command -v curl >/dev/null 2>&1; then curl -fsSL "https://archive.apache.org/dist/maven/maven-3/${MVN_VERSION}/binaries/apache-maven-${MVN_VERSION}-bin.tar.gz" -o "$ARCHIVE"; else wget -q "https://archive.apache.org/dist/maven/maven-3/${MVN_VERSION}/binaries/apache-maven-${MVN_VERSION}-bin.tar.gz" -O "$ARCHIVE"; fi
+  tar -xzf "$ARCHIVE" -C "$CACHE_DIR"
+fi
+exec "$MVN" -f "$BASE_DIR/pom.xml" "$@"

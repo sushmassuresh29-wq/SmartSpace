@@ -1,0 +1,1 @@
+package com.smartspace.repository;import com.smartspace.entity.MaintenanceIssue;import org.springframework.data.jpa.repository.JpaRepository;import java.util.UUID;public interface MaintenanceRepository extends JpaRepository<MaintenanceIssue,UUID>{long countByStatus(String status);java.util.List<MaintenanceIssue> findByReportedByOrderByReportedAtDesc(UUID userId);}

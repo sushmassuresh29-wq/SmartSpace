@@ -1,0 +1,2 @@
+spring: { jpa: { show-sql: false }, datasource: { hikari: { maximum-pool-size: 25, minimum-idle: 5 } } }
+logging: { structured: { format: { console: logstash } } }

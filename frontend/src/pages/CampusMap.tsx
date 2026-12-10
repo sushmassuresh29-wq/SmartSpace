@@ -1,0 +1,19 @@
+import { useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet';
+import { api } from '../api/client';
+import { Building2, MapPin, Satellite } from 'lucide-react';
+type CampusResource = { id:string; name:string; type:string; latitude:number; longitude:number; status:string; capacity:number; floor:number; building_name:string; building_code:string; campus_name:string; campus_address:string };
+function FitResources({ points }: { points: CampusResource[] }) { const map=useMap(); useEffect(()=>{if(points.length)map.fitBounds(points.map(p=>[p.latitude,p.longitude] as [number,number]),{padding:[42,42],maxZoom:17});},[map,points]); return null; }
+export default function CampusMap(){
+ const {data=[],isLoading,error}=useQuery<CampusResource[]>({queryKey:['campus-map'],queryFn:()=>api.get('/map/resources').then(r=>r.data)});
+ const points=useMemo(()=>data.filter(p=>Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))&&Math.abs(Number(p.latitude))<=90&&Math.abs(Number(p.longitude))<=180),[data]);
+ const campuses=[...new Set(points.map(p=>p.campus_name))];
+ return <><div className="page-heading"><div><span className="eyebrow">DATABASE-DRIVEN CAMPUS DIRECTORY</span><h1>Campus resource map</h1><p>Locations come from your existing campus, building and room records. No fixed campus or city is assumed.</p></div></div>
+ <div className="map-info-strip"><span><Satellite size={15}/> Campus map</span><span><MapPin size={15}/>{campuses.length} campuses</span><span><Building2 size={15}/>{points.length} mapped rooms</span></div>
+ {isLoading?<div className="loading-box">Loading campus locations…</div>:error?<div className="panel empty-state">Campus locations could not be loaded. Check the map API and database connection.</div>:points.length===0?<div className="panel map-empty"><Building2 size={24}/><div><b>No mappable campus resources were found.</b><p>Add latitude and longitude to buildings or rooms in the existing database. Rooms automatically inherit their building coordinates when room coordinates are blank.</p></div></div>:<>
+ <div className="panel map-panel"><MapContainer bounds={points.map(p=>[p.latitude,p.longitude] as [number,number])} scrollWheelZoom className="campus-leaflet-map"><TileLayer attribution='Tiles &copy; Esri — Sources: Esri, Maxar, Earthstar Geographics, and the GIS User Community' url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"/><TileLayer attribution='Labels &copy; Esri' url="https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}" opacity={0.9}/><FitResources points={points}/>{points.map(p=><CircleMarker key={p.id} center={[p.latitude,p.longitude]} radius={7} pathOptions={{color:'#ffffff',weight:2,fillColor:p.status==='AVAILABLE'?'#16a085':'#d97706',fillOpacity:.95}}><Popup><strong>{p.name}</strong><br/>{p.type} · {p.capacity} seats<br/>{p.building_name} ({p.building_code})<br/>{p.campus_name}<br/>Floor {p.floor} · {p.status}</Popup></CircleMarker>)}</MapContainer></div>
+ <div className="section-title"><div><h2>Mapped campus spaces</h2><p className="muted">Each marker uses room GPS coordinates or its parent building's saved coordinates.</p></div></div>
+ <div className="room-grid campus-building-grid">{points.map(p=><article className="room-card map-resource-card" key={p.id}><div className="room-card-body"><div className="room-type">{p.campus_name} · {p.type}</div><h3>{p.name}</h3><div className="room-meta"><span><MapPin size={14}/>{p.building_name}</span><span>{p.capacity} seats</span></div><div className="room-meta"><span>Floor {p.floor}</span><span>{p.status}</span></div></div></article>)}</div>
+ </>}</>;
+}
