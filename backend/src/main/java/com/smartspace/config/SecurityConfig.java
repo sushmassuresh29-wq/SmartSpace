@@ -1,4 +1,4 @@
-﻿package com.smartspace.config;
+package com.smartspace.config;
 
 import com.smartspace.security.JwtFilter;
 import org.springframework.beans.factory.annotation.Value;
