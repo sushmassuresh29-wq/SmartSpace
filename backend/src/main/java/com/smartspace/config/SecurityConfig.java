@@ -28,7 +28,7 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain security(HttpSecurity http, JwtFilter jwt,
-            CorsConfigurationSource corsConfigurationSource) throws Exception {
+            @org.springframework.beans.factory.annotation.Qualifier("cors") CorsConfigurationSource corsConfigurationSource) throws Exception {
         return http
             .csrf(csrf -> csrf.disable())
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
